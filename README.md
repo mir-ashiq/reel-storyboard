@@ -49,6 +49,36 @@ reel-storyboard examples/storyboard.json --check
 reel-storyboard --build examples/idea.json --reel-id reel-1 --out out.json
 ```
 
+## Checking the example storyboard
+
+`examples/storyboard.json` is a hand-written 15-second storyboard:
+four sections (the "kal se" reel), each with a voiceover line, 1–4
+words of on-screen text, a pause, and the footage to shoot. Walk
+through it with the checker:
+
+```bash
+reel-storyboard examples/storyboard.json --check
+```
+
+The command prints the overlap ratio (voiceover words that also
+appear on screen), the pause map, and the section count, then exits
+0 because no rule is broken:
+
+```text
+overlap ratio: 0.29 (must be < 0.60)
+pause after section 0: 0.5s
+pause after section 1: 0.6s
+pause after section 2: 0.5s
+pause after section 3: 0.6s
+sections: 4, total: 15s
+OK — storyboard passes the rules
+```
+
+`--check` is the CI gate: exit code 0 means the storyboard passes
+every rule, and 1 means at least one `PROBLEM:` line was printed.
+Add `--quiet` to print only the problems (nothing at all when the
+storyboard is clean).
+
 ## Who this is for
 
 If you make Instagram Reels, TikTok videos, or YouTube Shorts, you

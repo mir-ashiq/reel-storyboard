@@ -201,6 +201,18 @@ def test_cli_check_passes_good_example(tmp_path):
     assert "OK" in r.stdout
 
 
+def test_cli_check_on_example_storyboard():
+    """The README walks through --check on examples/storyboard.json;
+    that command must pass, from the repo root."""
+    example = (Path(__file__).resolve().parents[1]
+               / "examples" / "storyboard.json")
+    r = subprocess.run([sys.executable, "-m", "reel_storyboard", str(example),
+                        "--check"], capture_output=True, text=True)
+    assert r.returncode == 0
+    assert "overlap ratio" in r.stdout
+    assert "OK — storyboard passes the rules" in r.stdout
+
+
 def test_cli_check_fails_bad_storyboard(tmp_path):
     sections = [{"start": 0, "end": 3, "voiceover": "hello world today",
                  "on_screen": "hello world", "pause_after": 0.1}]
