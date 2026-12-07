@@ -8,6 +8,8 @@ dependencies, no network, no API keys.
 
 ## The rules
 
+- **Every section needs voiceover.** Blank lines and stage directions alone
+  are reported by section.
 - **Voiceover is never the caption.** The fraction of voiceover words
   that also appear on screen (`overlap_ratio`) must stay below 0.60.
 - **Pauses are real silences**, not "..." in the text. At least 3

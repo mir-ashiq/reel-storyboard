@@ -74,10 +74,18 @@ def on_screen_words(storyboard):
     return [w.lower() for w in words]
 
 
+def _spoken_text(voiceover):
+    return re.sub(r"\[[^\]]*\]", " ", voiceover).strip()
+
+
 def voiceover_words(storyboard):
     """Lowercased voiceover words, with [stage directions] removed."""
-    clean = re.sub(r"\[[^\]]*\]", " ", voiceover_text(storyboard))
-    return [w.lower() for w in re.findall(r"[A-Za-z']+", clean)]
+    return [w.lower() for w in re.findall(r"[A-Za-z']+", _spoken_text(voiceover_text(storyboard)))]
+
+
+def _caption_overlap(vo, storyboard):
+    on = set(on_screen_words(storyboard))
+    return sum(1 for w in vo if w in on) / len(vo)
 
 
 def overlap_ratio(storyboard):
@@ -85,10 +93,7 @@ def overlap_ratio(storyboard):
     Must be < 0.60 — the voiceover is not the caption.
     Returns 1.0 when there is no voiceover at all."""
     vo = voiceover_words(storyboard)
-    if not vo:
-        return 1.0
-    on = set(on_screen_words(storyboard))
-    return sum(1 for w in vo if w in on) / len(vo)
+    return _caption_overlap(vo, storyboard) if vo else 1.0
 
 
 def total_pause_seconds(sections):
@@ -100,14 +105,15 @@ def check_storyboard(storyboard):
     """Check a storyboard against the rules. Returns a list of problems
     (plain strings); an empty list means it passes.
 
-    Checks: overlap ratio, enough real pauses, on-screen text 1-4 words,
-    no digits in the voiceover, sections in order with end > start.
+    Checks: nonempty voiceover, overlap ratio, enough real pauses, on-screen
+    text 1-4 words, no voiceover digits, sections in order with end > start.
     """
     problems = []
     sections = storyboard.get("sections") or []
     if not sections:
         return ["storyboard has no sections"]
-    ratio = overlap_ratio(storyboard)
+    vo = voiceover_words(storyboard)
+    ratio = _caption_overlap(vo, storyboard) if vo else 0.0
     if ratio >= MAX_OVERLAP:
         problems.append(
             "overlap ratio %.2f is >= %.2f — the voiceover is the caption; "
@@ -124,7 +130,10 @@ def check_storyboard(storyboard):
             problems.append(
                 "section %d has %d on-screen words (max %d): %r"
                 % (i, n, MAX_ON_SCREEN_WORDS, s.get("on_screen")))
-        if re.search(r"\d", s.get("voiceover") or ""):
+        voiceover = s.get("voiceover") or ""
+        if not _spoken_text(voiceover):
+            problems.append("section %d has no voiceover" % i)
+        if re.search(r"\d", voiceover):
             problems.append(
                 "section %d voiceover has a digit — write numbers as words"
                 % i)

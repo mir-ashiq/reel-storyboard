@@ -106,6 +106,31 @@ def test_check_flags_high_overlap():
     assert any("overlap" in p for p in problems)
 
 
+@pytest.mark.parametrize("line", ["", "  ", "[quietly]", None])
+def test_check_flags_a_section_without_voiceover(line):
+    sections = good_sections()
+    if line is None:
+        del sections[1]["voiceover"]
+    else:
+        sections[1]["voiceover"] = line
+    assert check_storyboard(board(sections)) == ["section 1 has no voiceover"]
+
+
+def test_cli_explains_empty_voiceover_instead_of_caption_overlap(tmp_path):
+    sections = good_sections()
+    for section in sections:
+        section["voiceover"] = ""
+    target = tmp_path / "no_voiceover.json"
+    target.write_text(json.dumps(board(sections)), encoding="utf-8")
+    r = subprocess.run([sys.executable, "-m", "reel_storyboard", str(target),
+                        "--check"], capture_output=True, text=True)
+    assert r.returncode == 1
+    assert "section 0 has no voiceover" in r.stdout
+    assert "section 3 has no voiceover" in r.stdout
+    assert "overlap ratio: not applicable (no voiceover words)" in r.stdout
+    assert "the voiceover is the caption" not in r.stdout
+
+
 def test_check_flags_too_few_pauses():
     sections = [{"start": 0, "end": 3, "voiceover": "something new here",
                  "on_screen": "new.", "pause_after": 0.2}]

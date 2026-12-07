@@ -12,7 +12,7 @@ import json
 import sys
 from pathlib import Path
 
-from .storyboard import build, check_storyboard, overlap_ratio, pause_map
+from .storyboard import build, check_storyboard, overlap_ratio, pause_map, voiceover_words
 
 
 def main(argv=None):
@@ -44,7 +44,10 @@ def main(argv=None):
 
     problems = check_storyboard(board)
     if not args.quiet:
-        print("overlap ratio: %.2f (must be < 0.60)" % overlap_ratio(board))
+        if voiceover_words(board):
+            print("overlap ratio: %.2f (must be < 0.60)" % overlap_ratio(board))
+        else:
+            print("overlap ratio: not applicable (no voiceover words)")
         for i, seconds, reason in pause_map(board["sections"]):
             print("pause after section %d: %.1fs %s" % (i, seconds, reason))
         print("sections: %d, total: %ss" % (len(board["sections"]),
